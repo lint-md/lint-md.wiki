@@ -1,5 +1,3 @@
-# Memory Benchmark Matrix
-
 This page records peak RSS across file sizes and worker counts.
 
 Tracking issue: [#183](https://github.com/lint-md/cli/issues/183)
