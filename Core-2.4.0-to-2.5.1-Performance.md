@@ -12,9 +12,6 @@ Each version uses an isolated Git worktree and the same test driver.
 | `v2.4.0` | `2a661b7c4d3bbab4c353ecdbc4f2dc6da30ea153` |
 | `v2.5.1` | `aac656f04ba0473149321e2c5a534eaffef7df21` |
 
-The `v2.5.1` tag was local during this test.
-The main repository did not contain this tag when this page was published.
-
 ## Test environment
 
 - Date: 2026-09-13.
