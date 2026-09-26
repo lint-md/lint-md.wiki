@@ -109,6 +109,69 @@ The 1,000-link result remains within microbenchmark noise.
 Core 2.5.3 is faster in every end-to-end case in this comparison.
 Monitor memory when processing large, complex Markdown documents.
 
+## Memory cause analysis
+
+Parser 0.3.1 backports the micromark v2 splice buffer.
+The buffer replaces repeated array splices during soft-line-break parsing.
+This change removes quadratic growth for dense soft line breaks.
+
+The parser temporarily keeps the source event array and the gap buffer.
+It also creates the final event array after processing.
+These arrays can overlap during parsing and increase peak RSS.
+
+An isolated parser comparison used core 2.5.3 and 256 KiB mixed Markdown.
+Each version used seven measured child processes and one warmup operation.
+
+| Parser | Average wall time | Average peak RSS |
+| --- | ---: | ---: |
+| `0.3.0` | 1,181.0 ms | 281.0 MiB |
+| `0.3.1` | 481.9 ms | 337.3 MiB |
+
+Parser 0.3.1 reduces wall time by approximately 59%.
+It increases peak RSS by approximately 56 MiB in this shape.
+
+Peak RSS is a process high-water mark.
+It does not show retained memory after parsing.
+This result does not indicate a memory leak.
+
+## CLI concurrency check
+
+This check measures the process-wide effect of four worker threads.
+It uses eight mixed Markdown files of 256 KiB each.
+Each version uses five measured CLI processes.
+
+| Core | Workers | Average wall time | Average peak RSS |
+| --- | ---: | ---: | ---: |
+| `2.5.2` with parser 0.2.1 | 4 | 4.14 s | 1,267 MiB |
+| `2.5.3` with parser 0.3.1 | 4 | 1.99 s | 1,406 MiB |
+
+Core 2.5.3 reduces wall time by approximately 52%.
+It increases process peak RSS by approximately 139 MiB.
+Temporary parser buffers can exist in each active worker.
+The process-wide increase can therefore follow worker concurrency.
+
+The next table measures core 2.5.3 with different worker counts.
+The one-worker and two-worker cells use three measured processes.
+The four-worker cell uses five measured processes.
+
+| Workers | Average wall time | Average peak RSS |
+| ---: | ---: | ---: |
+| 1 | 4.24 s | 697 MiB |
+| 2 | 2.51 s | 1,216 MiB |
+| 4 | 1.99 s | 1,406 MiB |
+
+The CLI `auto` mode uses file-size limits.
+
+| Largest file | Worker limit |
+| --- | ---: |
+| Less than 1 MiB | 4 |
+| At least 1 MiB and less than 5 MiB | 2 |
+| At least 5 MiB | 1 |
+
+Use `--threads 1` or `--threads 2` in memory-limited environments.
+Complex Markdown with many soft line breaks needs the most caution.
+Explicit thread counts override the automatic file-size limits.
+
 ## Limits
 
 - The test uses one host.
